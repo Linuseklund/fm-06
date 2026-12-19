@@ -2,9 +2,10 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>P-800 synth</title>
 <meta name="claude:search" content="A playable 8-voice polyphonic synthesizer in the browser, modelled on the Korg Poly-800 from 1983. Program it like the original by entering two-digit parameter numbers on a keypad, read the red LED display, and play the reverse-coloured keyboard, joystick, chorus and step sequencer. Dark hardware panel look, works with touch, computer keyboard and MIDI.">
+<meta name="theme-color" content="#1c1d1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="P-800"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/p800/manifest.webmanifest"><link rel="icon" type="image/png" href="/p800/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/p800/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +20,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 <body>
 
 <style>
-.synth{max-width:1240px;margin:0 auto;padding:14px 12px 28px}
+.synth{max-width:1240px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .case{background:linear-gradient(#2c2d30,#1f2022);border:1px solid #3a3c40;border-radius:14px;box-shadow:0 20px 50px #000a,inset 0 1px 0 #ffffff14;overflow:clip}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px;padding:14px 18px 12px;border-bottom:1px solid #000;background:#1c1d1f}
 .logo{font:700 38px/1 "Chakra Petch";letter-spacing:.02em;margin:0}
