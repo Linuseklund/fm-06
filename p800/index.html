@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>P-800 synth</title>
-<meta name="claude:search" content="A playable 8-voice polyphonic synthesizer in the browser, modelled on the Korg Poly-800 from 1983. Program it like the original by entering two-digit parameter numbers on a keypad, read the red LED display, and play the reverse-coloured keyboard, joystick, chorus and step sequencer. Dark hardware panel look, works with touch, computer keyboard and MIDI.">
+<meta name="claude:search" content="A playable 8-voice polyphonic synthesizer in the browser, modelled on the Korg Poly-800 from 1983. Program it like the original by entering two-digit parameter numbers on a keypad, read the red LED display, and play the reverse-coloured keyboard, joystick and chorus, with an optional click-grid step sequencer and live WAV recording. Dark hardware panel look, works with touch, computer keyboard and MIDI.">
 <meta name="theme-color" content="#1c1d1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="P-800"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/p800/manifest.webmanifest"><link rel="icon" type="image/png" href="/p800/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/p800/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 <div class="stripe"></div>
 
 <style>
-.panel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:16px}
+.panel{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;padding:16px;align-items:start}
 @media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
 .left{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .block{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
@@ -100,19 +100,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border-radius:4px;bac
       <div class="value"><span class="lbl" style="margin:0">Value</span><input type="range" id="val" min="0" max="31" value="0" aria-label="Parametervärde"></div>
     </div>
     <div class="block">
-      <p class="lbl">Sequencer · performance</p>
-      <div class="row" style="margin-top:0">
-        <button class="btn" id="sRec">REC</button>
-        <button class="btn blue" id="sPlay">PLAY</button>
-        <button class="btn" id="hold">HOLD</button>
-      </div>
-      <div class="value"><span class="lbl" style="margin:0" id="bpmL">120 BPM</span><input type="range" id="bpm" min="40" max="240" value="120" aria-label="Tempo"></div>
-      <div class="lcd" id="seqInfo" style="color:var(--dim)">Sekvens: tom</div>
-    </div>
-    <div class="block">
       <p class="lbl">Live recording · WAV 24-bit</p>
       <div class="row" style="margin-top:0;align-items:center">
         <button class="btn red" id="lRec" aria-label="Starta inspelning">● REC</button>
+        <button class="btn" id="hold">HOLD</button>
         <span class="led" style="flex-direction:row;gap:8px"><span id="lTime" style="font-size:28px">0:00</span></span>
       </div>
       <div id="takes"></div>
@@ -154,8 +145,53 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border-radius:4px;bac
 .take .btn{min-width:44px;font-size:13px}
 #lRec.live{animation:bl .8s steps(2) infinite}
 .left>.block{flex:1 1 260px}
-@media(max-width:760px){.kbwrap{position:sticky;bottom:0;z-index:5;background:#1b1c1e;padding-top:8px;border-top:1px solid #000;box-shadow:0 -8px 20px #0008}.kb{height:140px}}
+.kbwrap{position:sticky;bottom:0;z-index:5;background:#1b1c1e;padding-top:8px;border-top:1px solid #000;box-shadow:0 -8px 20px #0008}
+@media(max-width:760px){.kb{height:140px}}
 </style>
+<style>
+.seqsec{margin:0 16px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.seqhead{display:flex;align-items:center;gap:12px}
+#seqBody{margin-top:12px}
+.kl{position:absolute;bottom:34px;left:0;right:0;text-align:center;font:12px "Share Tech Mono",monospace;color:#9a9ca1;pointer-events:none;display:none}.b .kl{bottom:8px;color:#555}
+@media (hover:hover) and (pointer:fine){.kl{display:block}}
+.seqbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.seqbar .lbl{margin:0;flex:1 0 100%}
+.grp{display:flex;align-items:center;gap:6px}
+.grp .val{font:22px "Share Tech Mono",monospace;color:var(--led);min-width:3ch;text-align:center}
+.grp small{font-size:12px;color:var(--dim)}
+.grp input[type=range]{width:120px;flex:none}
+.hint{font-size:13px;color:var(--dim);flex:1 0 100%;display:none}
+@media (hover:hover) and (pointer:fine){.hint{display:block}}
+.gridwrap{overflow-x:auto;margin-top:10px;border-radius:6px;background:#000;padding:4px}
+.grid{display:grid;gap:2px;width:max-content;user-select:none}
+.gl{font:12px "Share Tech Mono",monospace;color:var(--dim);padding:0 6px;display:flex;align-items:center;height:22px;position:sticky;left:0;background:#000;z-index:1}
+.gl.bk{color:#666}
+.gc{width:30px;height:22px;border-radius:3px;background:#2a2c30;cursor:pointer}
+.gc.bk{background:#202125}
+.gc.b4{box-shadow:inset 2px 0 0 #ffffff24}
+.gc.on{background:var(--led);box-shadow:0 0 6px #ff3b2f88}
+.gc.ph{outline:2px solid #ffffffcc;outline-offset:-2px}
+.gc.cur{outline:2px dashed #ffb3a8;outline-offset:-2px}
+.gh{height:16px;font:11px "Share Tech Mono",monospace;color:var(--dim);text-align:center}
+@media(min-width:1100px){.gc{width:34px}}
+</style>
+<section class="seqsec" aria-label="Step sequencer">
+  <div class="seqhead"><button class="btn" id="seqTog" aria-expanded="false">SEQUENCER ▸</button><span class="lbl" style="margin:0" id="seqMini">Dold – spela fritt på klaviaturen</span></div>
+  <div id="seqBody" hidden>
+  <div class="seqbar">
+    <p class="lbl">Step sequencer · klicka i rutnätet, dra för att måla toner</p>
+    <div class="grp"><button class="btn blue" id="sPlay">▶ PLAY</button><button class="btn" id="sRec">● STEP REC</button><button class="btn" id="sRest">PAUS</button><button class="btn" id="sClr">CLEAR</button></div>
+    <div class="grp"><small>Steg</small><button class="btn" id="lenD" aria-label="Färre steg">−</button><span class="val" id="lenV">16</span><button class="btn" id="lenU" aria-label="Fler steg">+</button></div>
+    <div class="grp"><small>Oktav</small><button class="btn" id="octD" aria-label="Oktav ned">▼</button><span class="val" id="octV">C3</span><button class="btn" id="octU" aria-label="Oktav upp">▲</button></div>
+    <div class="grp"><small id="bpmL">120 BPM</small><input type="range" id="bpm" min="40" max="240" value="120" aria-label="Tempo"></div>
+    <div class="grp"><small id="gateL">Gate 80%</small><input type="range" id="gate" min="10" max="100" value="80" aria-label="Tonlängd"></div>
+    <div class="grp"><small>Steg-längd</small><button class="btn on" id="r8">1/8</button><button class="btn" id="r16">1/16</button></div>
+    <p class="hint">Tangentbord: <b>Mellanslag</b> play/stop · <b>R</b> step rec · <b>−</b> paus vid inspelning · <b>Q</b> live-inspelning · <b>A–K</b> spela · <b>Z/X</b> oktav</p>
+    <div class="lcd" id="seqInfo" style="color:var(--dim);flex:1 0 100%;min-height:auto;margin:0">Sekvens: tom</div>
+  </div>
+  <div class="gridwrap" id="gwrap"><div class="grid" id="grid"></div></div>
+  </div>
+</section>
 <div class="kbwrap">
   <button class="btn" id="kl" aria-label="Skrolla klaviaturen vänster">◀</button>
   <div class="kbscroll" id="kbs"><div class="kb" id="kb"></div></div>
@@ -333,17 +369,55 @@ $('write').onclick=()=>{const i=pIdx(prog);progs[i]={name:progs[i].name,p:{...P}
 $('vol').addEventListener('input',e=>{if(master)master.gain.value=e.target.value/100});
 $('hold').onclick=e=>{hold=!hold;e.currentTarget.classList.toggle('on',hold);if(!hold&&ctx){sus.forEach(n=>{if(!held.has(n))rel(n)});sus.clear()}};
 
-/* ---------- sequencer ---------- */
-let seq=[],rec=false,play=false,si=0,timer=null,lastT=0,bpm=120;
-const seqInfo=$('seqInfo');
-const seqDraw=()=>{seqInfo.textContent=rec?`REC · ${seq.length} steg (${seq.flat().length}/256 toner)`:seq.length?`Sekvens: ${seq.length} steg${play?' · spelar':''}`:'Sekvens: tom';$('sRec').classList.toggle('on',rec);$('sPlay').classList.toggle('on',play)};
-function recNote(n){const now=performance.now();if(seq.flat().length>=256)return;if(seq.length&&now-lastT<70)seq[seq.length-1].push(n);else seq.push([n]);lastT=now;seqDraw()}
-$('sRec').onclick=()=>{init();if(rec){rec=false}else{stop();seq=[];rec=true}seqDraw()};
-function stop(){play=false;clearTimeout(timer);allOff()}
+/* ---------- step sequencer (grid) ---------- */
+const MAXS=64,GROWS=25,NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let grid=Array.from({length:MAXS},()=>[]),len=16,gBase=48,rec=false,play=false,si=0,timer=null,lastT=0,bpm=120,gate=.8,div=2,cur=0,recN=0,phCol=-1;
+const seqInfo=$('seqInfo'),gEl=$('grid');let cells=[];
+const nn=n=>NN[n%12]+(Math.floor(n/12)-1);
+const total=()=>grid.slice(0,len).reduce((a,c)=>a+c.length,0);
+function seqDraw(){seqInfo.textContent=rec?`STEP REC · steg ${cur+1} – spela en ton eller ett ackord, PAUS för tyst steg`:total()?`${len} steg · ${total()} toner${play?' · spelar':''}`:'Sekvens: tom – klicka i rutnätet eller tryck STEP REC';
+ $('sRec').classList.toggle('on',rec);$('sPlay').classList.toggle('on',play);$('sPlay').textContent=play?'■ STOP':'▶ PLAY';$('lenV').textContent=len;$('octV').textContent=nn(gBase)}
+function gridDraw(){
+ let h=`<div class="gl"></div>`+Array.from({length:len},(_,i)=>`<div class="gh">${i%4===0?i+1:''}</div>`).join('');
+ for(let r=GROWS-1;r>=0;r--){const n=gBase+r,bk=isB(n)?' bk':'';
+  h+=`<div class="gl${bk}">${nn(n)}</div>`+Array.from({length:len},(_,i)=>`<div class="gc${bk}${i%4===0?' b4':''}${grid[i].includes(n)?' on':''}" data-s="${i}" data-n="${n}"></div>`).join('')}
+ gEl.style.gridTemplateColumns=`auto repeat(${len},max-content)`;gEl.innerHTML=h;
+ cells=Array.from({length:len},()=>[]);gEl.querySelectorAll('.gc').forEach(c=>cells[+c.dataset.s].push(c));phCol=-1;markCur();seqDraw()}
+function setCell(s_,n,on){const g=grid[s_],i=g.indexOf(n);if(on&&i<0)g.push(n);if(!on&&i>=0)g.splice(i,1);const c=gEl.querySelector(`.gc[data-s="${s_}"][data-n="${n}"]`);if(c)c.classList.toggle('on',on);seqDraw()}
+function preview(n){if(rec)return;init();const t=60000/bpm/div*gate;noteOn(n);setTimeout(()=>noteOff(n),Math.min(400,t))}
+let paint=null;
+gEl.addEventListener('pointerdown',e=>{const c=e.target.closest('.gc');if(!c||e.pointerType!=='mouse')return;e.preventDefault();const s_=+c.dataset.s,n=+c.dataset.n,on=!grid[s_].includes(n);paint={on};setCell(s_,n,on);if(on)preview(n)});
+gEl.addEventListener('pointerover',e=>{if(!paint||!(e.buttons&1))return;const c=e.target.closest('.gc');if(!c)return;const s_=+c.dataset.s,n=+c.dataset.n;if(grid[s_].includes(n)!==paint.on){setCell(s_,n,paint.on);if(paint.on)preview(n)}});
+addEventListener('pointerup',()=>paint=null);
+let lastMouse=0;gEl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')lastMouse=performance.now()},true);
+gEl.addEventListener('click',e=>{const c=e.target.closest('.gc');if(!c||performance.now()-lastMouse<500)return;const s_=+c.dataset.s,n=+c.dataset.n,on=!grid[s_].includes(n);setCell(s_,n,on);if(on)preview(n)});
+function markCur(){gEl.querySelectorAll('.cur').forEach(c=>c.classList.remove('cur'));if(rec&&cells[cur])cells[cur].forEach(c=>c.classList.add('cur'))}
+function showPh(i){if(phCol>=0&&cells[phCol])cells[phCol].forEach(c=>c.classList.remove('ph'));phCol=i;if(cells[i])cells[i].forEach(c=>c.classList.add('ph'))}
+function recNote(n){const now=performance.now();
+ if(recN&&now-lastT<70){const p=(cur-1+len)%len;if(!grid[p].includes(n))grid[p].push(n)}
+ else{grid[cur]=[n];cur++;recN++;if(cur>=len){if(len<MAXS){len++}else cur=0}}
+ lastT=now;if(n<gBase||n>=gBase+GROWS){gBase=Math.max(24,Math.min(84,Math.floor(n/12)*12))}gridDraw()}
+function recRest(){if(!rec)return;lastT=0;grid[cur]=[];cur++;recN++;if(cur>=len){if(len<MAXS)len++;else cur=0}gridDraw()}
+let recFresh=false;
+function recToggle(){init();if(rec){rec=false;if(recN&&recFresh)len=Math.max(1,Math.min(MAXS,cur))}else{stop();cur=0;recN=0;recFresh=!total();rec=true}gridDraw()}
+$('sRec').onclick=recToggle;$('sRest').onclick=recRest;
+$('sClr').onclick=()=>{grid=Array.from({length:MAXS},()=>[]);gridDraw()};
+$('lenD').onclick=()=>{len=Math.max(1,len-1);gridDraw()};$('lenU').onclick=()=>{len=Math.min(MAXS,len+1);gridDraw()};
+$('octD').onclick=()=>{gBase=Math.max(24,gBase-12);gridDraw()};$('octU').onclick=()=>{gBase=Math.min(84,gBase+12);gridDraw()};
+$('gate').addEventListener('input',e=>{gate=e.target.value/100;$('gateL').textContent='Gate '+e.target.value+'%'});
+$('r8').onclick=()=>{div=2;$('r8').classList.add('on');$('r16').classList.remove('on')};$('r16').onclick=()=>{div=4;$('r16').classList.add('on');$('r8').classList.remove('on')};
+function stop(){play=false;clearTimeout(timer);showPh(-1);allOff()}
 let nextAt=0;
-function tick(){if(!play||!seq.length)return;const ch=seq[si++%seq.length],ms=60000/bpm/2;ch.forEach(noteOn);setTimeout(()=>ch.forEach(noteOff),ms*.8);nextAt+=ms;if(nextAt<performance.now()-ms)nextAt=performance.now()+ms;timer=setTimeout(tick,Math.max(0,nextAt-performance.now()))}
-function startSeq(){if(!seq.length)return;rec=false;clearTimeout(timer);play=true;si=0;nextAt=performance.now();tick();seqDraw()}
-$('sPlay').onclick=()=>{init();rec=false;if(play)stop();else startSeq();seqDraw()};
+function tick(){if(!play)return;const i=si++%len,ch=grid[i].slice(),ms=60000/bpm/div;showPh(i);ch.forEach(noteOn);setTimeout(()=>ch.forEach(noteOff),ms*gate);nextAt+=ms;if(nextAt<performance.now()-ms)nextAt=performance.now()+ms;timer=setTimeout(tick,Math.max(0,nextAt-performance.now()))}
+function startSeq(){if(!total())return;rec=false;clearTimeout(timer);play=true;si=0;nextAt=performance.now();tick();markCur();seqDraw()}
+function playToggle(){init();rec=false;if(play)stop();else startSeq();markCur();seqDraw()}
+$('sPlay').onclick=playToggle;
+function seqShow(on){$('seqBody').hidden=!on;$('seqTog').textContent=on?'SEQUENCER ▾':'SEQUENCER ▸';$('seqTog').setAttribute('aria-expanded',on);$('seqMini').textContent=on?'':(play?'Spelar i bakgrunden':'Dold – spela fritt på klaviaturen');try{localStorage.setItem('p800-seq',on?'1':'0')}catch(e){}}
+$('seqTog').onclick=()=>seqShow($('seqBody').hidden);
+try{seqShow(localStorage.getItem('p800-seq')==='1')}catch(e){seqShow(false)}
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
+ if(e.code==='Space'){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();playToggle()}
+ else if(e.key==='r'||e.key==='R')recToggle();else if(e.key==='-')recRest();else if(e.key==='q'||e.key==='Q')$('lRec').click()},true);
 function setBpm(b){bpm=Math.max(40,Math.min(240,Math.round(b)));$('bpm').value=bpm;$('bpmL').textContent=bpm+' BPM'}
 $('bpm').addEventListener('input',e=>setBpm(+e.target.value));
 window.installSyncLink&&window.installSyncLink({footer:'#syncbar',name:'P-800',bpm:()=>bpm,tempo:setBpm,unlock:async()=>{init();if(ctx.state!=='running')await ctx.resume()},transport:async p=>{init();if(p)startSeq();else{stop();seqDraw()}}});
@@ -388,9 +462,11 @@ addEventListener('beforeunload',e=>{if(takes.length||rOn){e.preventDefault();e.r
 const kb=$('kb'),kbs=$('kbs'),LO=36,HI=84,isB=n=>[1,3,6,8,10].includes(n%12);
 const whites=[];for(let n=LO;n<=HI;n++)if(!isB(n))whites.push(n);
 let kw=36;
+const KM='awsedftgyhujkolp;';let kOct=60;
 function layout(){kw=Math.max(kbs.clientWidth/whites.length,window.innerWidth<700?38:26);kb.style.width=kw*whites.length+'px';
  let html='',wi=0;for(let n=LO;n<=HI;n++){if(isB(n))html+=`<div class="b" data-k="${n}" style="left:${wi*kw-kw*.31}px;width:${kw*.62}px"></div>`;else{html+=`<div class="w" data-k="${n}" style="left:${wi*kw}px;width:${kw}px">${n%12==0?`<span>C${n/12-1}</span>`:''}</div>`;wi++}}
- kb.innerHTML=html;held.forEach((c,n)=>keyVis(n,true))}
+ kb.innerHTML=html;held.forEach((c,n)=>keyVis(n,true));keyLabels()}
+function keyLabels(){kb.querySelectorAll('.kl').forEach(x=>x.remove());for(let i=0;i<KM.length;i++){const k=kb.querySelector(`[data-k="${kOct+i}"]`);if(k){const sp=document.createElement('span');sp.className='kl';sp.textContent=KM[i].toUpperCase();k.appendChild(sp)}}}
 function keyVis(n,on){const k=kb.querySelector(`[data-k="${n}"]`);if(k)k.classList.toggle('down',on)}
 const ptr=new Map();
 const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.dataset&&el.dataset.k?+el.dataset.k:null};
@@ -402,10 +478,10 @@ $('kl').onclick=()=>kbs.scrollBy({left:-kw*7,behavior:'smooth'});$('kr').onclick
 const ro=new ResizeObserver(()=>{const c=kbs.scrollLeft;layout();if(!c)kbs.scrollLeft=kw*whites.indexOf(48)});ro.observe(kbs);
 
 /* computer keys */
-const KM='awsedftgyhujkolp;';let kOct=60;const down=new Set();
+const down=new Set();
 ['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
- if(k==='z'){kOct=Math.max(24,kOct-12);return}if(k==='x'){kOct=Math.min(96,kOct+12);return}
+ if(k==='z'){kOct=Math.max(36,kOct-12);keyLabels();return}if(k==='x'){kOct=Math.min(72,kOct+12);keyLabels();return}
  const i=KM.indexOf(k);if(i<0||down.has(k))return;down.add(k);const n=kOct+i;down[k]=n;noteOn(n)});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(!down.has(k))return;down.delete(k);noteOff(down[k])});
 
@@ -425,7 +501,7 @@ function midi(){try{navigator.requestMIDIAccess&&navigator.requestMIDIAccess().t
 /* keep state across reloads */
 const h=window.claude?.hot;
 function snap(){h?.snapshot?.(()=>({prog,P,par}))}
-function start(d){if(d&&d.P){prog=d.prog||11;P={...DEF,...d.P};par=d.par||33;edited=true}layout();kbs.scrollLeft=kw*whites.indexOf(48);draw();seqDraw()}
+function start(d){if(d&&d.P){prog=d.prog||11;P={...DEF,...d.P};par=d.par||33;edited=true}layout();kbs.scrollLeft=kw*whites.indexOf(48);draw();gridDraw()}
 h?.ready?h.ready(start):start(h?.data??{});
 }
 </script>
