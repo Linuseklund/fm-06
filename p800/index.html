@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>P-800 synth</title>
-<meta name="claude:search" content="A playable 8-voice polyphonic synthesizer in the browser, modelled on the Korg Poly-800 from 1983. Program it like the original by entering two-digit parameter numbers on a keypad, read the red LED display, and play the reverse-coloured keyboard, joystick and chorus, with an optional click-grid step sequencer and live WAV recording. Dark hardware panel look, works with touch, computer keyboard and MIDI.">
+<meta name="claude:search" content="A playable 8-voice polyphonic synthesizer in the browser, modelled on the Korg Poly-800 from 1983. Program it like the original by entering two-digit parameter numbers on a keypad, read the red LED display, and play the reverse-coloured keyboard, joystick and chorus, with an optional click-grid step sequencer, a 32-step 909-style drum machine and live WAV recording. Dark hardware panel look, works with touch, computer keyboard and MIDI.">
 <meta name="theme-color" content="#1c1d1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="P-800"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/p800/manifest.webmanifest"><link rel="icon" type="image/png" href="/p800/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/p800/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -190,6 +190,51 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;border-radius:4px;bac
     <div class="lcd" id="seqInfo" style="color:var(--dim);flex:1 0 100%;min-height:auto;margin:0">Sekvens: tom</div>
   </div>
   <div class="gridwrap" id="gwrap"><div class="grid" id="grid"></div></div>
+  </div>
+</section>
+<style>
+[hidden]{display:none!important}
+.drsec{margin:0 16px 16px;background:linear-gradient(#2b2a28,#232220);border:1px solid #4a4740;border-radius:10px;padding:12px}
+.drhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.drlogo{font:700 22px "Chakra Petch";letter-spacing:.04em}.drlogo b{color:#ff8a2a}
+.drbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.drbar select{min-height:44px;border-radius:7px;border:1px solid #000;background:#3b3d41;color:var(--leg);font:600 14px "Chakra Petch";padding:0 10px}
+.dgrid{display:grid;gap:3px;margin-top:10px;align-items:center}
+.dlab{display:flex;gap:4px;align-items:center;position:sticky;left:0;z-index:1}
+.dlab button{min-height:30px;border-radius:5px;border:1px solid #000;background:#3b3d41;font:700 12px "Chakra Petch";padding:0 6px}
+.dlab .nm{flex:1;text-align:left}
+.dlab .nm.sel{background:#ff8a2a;color:#1a0d06}
+.dlab .mu.on{background:var(--red)}
+.ds{height:30px;border-radius:4px;border:1px solid #000;background:#3a3834;cursor:pointer;padding:0}
+.ds.q{box-shadow:inset 0 3px 0 #ffffff1f}
+.ds.on{background:#ff8a2a;box-shadow:0 0 6px #ff8a2a88}
+.ds.acc{background:#f2c14e}
+.ds.ph{outline:2px solid #fff;outline-offset:-2px}
+.ds.off{opacity:.25}
+.dnum{font:11px "Share Tech Mono",monospace;color:var(--dim);text-align:center}
+.dedit{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff14;align-items:center}
+.dedit label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.dedit input[type=range]{width:120px;flex:none}
+@media(max-width:600px){.dedit input[type=range]{width:96px}}
+</style>
+<section class="drsec" aria-label="D-909 trummaskin">
+  <div class="drhead">
+    <button class="btn" id="drTog" aria-expanded="true">D-909 ▾</button>
+    <span class="drlogo">D<b>-</b>909</span><span class="lbl" style="margin:0">32-step rhythm composer · inspirerad av Roland TR-909</span>
+  </div>
+  <div id="drBody">
+    <div class="drbar">
+      <button class="btn blue" id="dPlay">▶ PLAY</button>
+      <select id="dPre" aria-label="Färdiga rytmer"><option value="">Färdiga rytmer…</option></select>
+      <button class="btn" id="dClr">CLEAR</button>
+      <div class="grp"><small>Steg</small><button class="btn" id="dLenD" aria-label="Färre steg">−</button><span class="val" id="dLenV">32</span><button class="btn" id="dLenU" aria-label="Fler steg">+</button></div>
+      <div class="grp" id="dPageG"></div>
+      <div class="grp"><small id="shufL">Shuffle 0</small><input type="range" id="shuf" min="0" max="6" value="0" aria-label="Shuffle"></div>
+      <div class="grp"><small id="accL">Accent 60%</small><input type="range" id="accent" min="0" max="100" value="60" aria-label="Accent"></div>
+      <div class="grp"><small>Trummor</small><input type="range" id="dVol" min="0" max="100" value="80" aria-label="Trumvolym"></div>
+    </div>
+    <div class="dgrid" id="dgrid"></div>
+    <div class="dedit" id="dedit"></div>
   </div>
 </section>
 <div class="kbwrap">
@@ -406,10 +451,8 @@ $('lenD').onclick=()=>{len=Math.max(1,len-1);gridDraw()};$('lenU').onclick=()=>{
 $('octD').onclick=()=>{gBase=Math.max(24,gBase-12);gridDraw()};$('octU').onclick=()=>{gBase=Math.min(84,gBase+12);gridDraw()};
 $('gate').addEventListener('input',e=>{gate=e.target.value/100;$('gateL').textContent='Gate '+e.target.value+'%'});
 $('r8').onclick=()=>{div=2;$('r8').classList.add('on');$('r16').classList.remove('on')};$('r16').onclick=()=>{div=4;$('r16').classList.add('on');$('r8').classList.remove('on')};
-function stop(){play=false;clearTimeout(timer);showPh(-1);allOff()}
-let nextAt=0;
-function tick(){if(!play)return;const i=si++%len,ch=grid[i].slice(),ms=60000/bpm/div;showPh(i);ch.forEach(noteOn);setTimeout(()=>ch.forEach(noteOff),ms*gate);nextAt+=ms;if(nextAt<performance.now()-ms)nextAt=performance.now()+ms;timer=setTimeout(tick,Math.max(0,nextAt-performance.now()))}
-function startSeq(){if(!total())return;rec=false;clearTimeout(timer);play=true;si=0;nextAt=performance.now();tick();markCur();seqDraw()}
+function stop(){play=false;clearTimeout(schedTimer);showPh(-1);if(typeof dPh==='function'){dPh(-1);$('dPlay').classList.remove('on');$('dPlay').textContent='▶ PLAY'}allOff()}
+function startSeq(){if(!total()&&!dHits())return;init();dSetup();rec=false;clearTimeout(schedTimer);play=true;tk=0;nextT=ctx.currentTime+.06;follow=true;sched();markCur();seqDraw();$('dPlay').classList.add('on');$('dPlay').textContent='■ STOP'}
 function playToggle(){init();rec=false;if(play)stop();else startSeq();markCur();seqDraw()}
 $('sPlay').onclick=playToggle;
 function seqShow(on){$('seqBody').hidden=!on;$('seqTog').textContent=on?'SEQUENCER ▾':'SEQUENCER ▸';$('seqTog').setAttribute('aria-expanded',on);$('seqMini').textContent=on?'':(play?'Spelar i bakgrunden':'Dold – spela fritt på klaviaturen');try{localStorage.setItem('p800-seq',on?'1':'0')}catch(e){}}
@@ -421,6 +464,106 @@ addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.ta
 function setBpm(b){bpm=Math.max(40,Math.min(240,Math.round(b)));$('bpm').value=bpm;$('bpmL').textContent=bpm+' BPM'}
 $('bpm').addEventListener('input',e=>setBpm(+e.target.value));
 window.installSyncLink&&window.installSyncLink({footer:'#syncbar',name:'P-800',bpm:()=>bpm,tempo:setBpm,unlock:async()=>{init();if(ctx.state!=='running')await ctx.resume()},transport:async p=>{init();if(p)startSeq();else{stop();seqDraw()}}});
+
+/* ---------- D-909 drum machine ---------- */
+const DR=[
+ {k:'BD',n:'Bass drum',p:{lvl:.9,tune:.45,att:.5,dec:.5}},
+ {k:'SD',n:'Snare',p:{lvl:.75,tune:.5,tone:.5,snap:.6}},
+ {k:'LT',n:'Low tom',p:{lvl:.7,tune:.5,dec:.5}},
+ {k:'MT',n:'Mid tom',p:{lvl:.7,tune:.5,dec:.5}},
+ {k:'HT',n:'Hi tom',p:{lvl:.7,tune:.5,dec:.5}},
+ {k:'RS',n:'Rimshot',p:{lvl:.6}},
+ {k:'HC',n:'Hand clap',p:{lvl:.7}},
+ {k:'CH',n:'Closed hat',p:{lvl:.6,dec:.4}},
+ {k:'OH',n:'Open hat',p:{lvl:.55,dec:.5}},
+ {k:'CR',n:'Crash',p:{lvl:.5,tune:.5}},
+ {k:'RD',n:'Ride',p:{lvl:.45,tune:.5}}];
+const PL={lvl:'Level',tune:'Tune',att:'Attack',dec:'Decay',tone:'Tone',snap:'Snappy'};
+const DS=32;let dpat=DR.map(()=>Array(DS).fill(0)),dacc=Array(DS).fill(0),dlen=32,dmute=DR.map(()=>0),dsel=0,dpage=0,shuffle=0,accAmt=.6,dPhI=-1,dBus=null,dNoise=null;
+const PRE={
+ 'House':{BD:'x...x...x...x...x...x...x...x...',HC:'....x.......x.......x.......x...',CH:'..x...x...x...x...x...x...x...x.',OH:'..x...x...x...x...x...x...x...x.'.replace(/x/g,'.'),AC:'x...x...x...x...x...x...x...x...'},
+ 'Techno':{BD:'x...x...x...x...x...x...x...x...',SD:'....x.......x.......x.......x...',CH:'xxx.xxx.xxx.xxx.xxx.xxx.xxx.xxx.',OH:'..x...x...x...x...x...x...x...x.',RD:'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.',AC:'x...x...x...x...x...x...x...x...'},
+ 'Electro':{BD:'x.....x...x.....x.....x...x..x..',SD:'....x.......x.......x.......x...',HC:'....x.......x.......x.......x..x',CH:'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.',AC:'x.......x.......x.......x.......'},
+ 'Breakbeat':{BD:'x.........x.....x.x.......x.....',SD:'....x..x.x..x.......x..x.x..x...',CH:'x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.',OH:'..............x...............x.',AC:'....x.......x.......x.......x...'},
+ 'Acid':{BD:'x...x...x...x...x...x...x...x...',HC:'....x.......x.......x.......x...',CH:'x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx',OH:'..x...x...x...x...x...x...x...x.',RS:'...x.....x.....x...x.....x....x.',AC:'..x...x...x...x...x...x...x...x.'},
+ 'Fill':{BD:'x...x...x...x...x...x...x.x.x.xx',SD:'....x.......x.......x...xxxxxxxx',LT:'.............................x..',MT:'...........................x....',HT:'.........................x......',CH:'x.x.x.x.x.x.x.x.x.x.x.x.........',CR:'x...............................',AC:'x...x...x...x...x...x...x.x.x.xx'}};
+function dSetup(){if(dBus)return;dBus=ctx.createGain();dBus.gain.value=$('dVol').value/100*.7;const sh=ctx.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.6*x)/Math.tanh(1.6)}sh.curve=c;dBus.connect(sh);sh.connect(out);
+ const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;dNoise=b}
+function nz(t,dur){const s=ctx.createBufferSource();s.buffer=dNoise;s.loop=true;s.start(t,Math.random()*.5);s.stop(t+dur+.05);return s}
+function denv(g,t,peak,dec,att=.001){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec)}
+function dG(v=0){const g=ctx.createGain();g.gain.value=v;return g}
+function osc(type,f,t,dur){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(t+dur+.05);return o}
+function filt(type,f,q=.7){const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
+let ohG=null;
+const metal=[2,3,4.16,5.43,6.79,8.21];
+function metallic(t,dur,base){const sum=dG(.18);metal.forEach(r=>{const o=osc('square',base*r,t,dur);o.connect(sum)});return sum}
+const VOX={
+ BD(t,a,p){const f0=46+p.tune*22,dec=.18+p.dec*.9,o=osc('sine',f0*5,t,dec+.1),g=dG();o.frequency.exponentialRampToValueAtTime(f0*1.6,t+.012);o.frequency.exponentialRampToValueAtTime(f0,t+.06);o.connect(g);denv(g,t,a,dec,.002);g.connect(dBus);
+  const n=nz(t,.02),hp=filt('bandpass',3500,.8),gn=dG();n.connect(hp);hp.connect(gn);denv(gn,t,a*p.att*.9,.012);gn.connect(dBus)},
+ SD(t,a,p){const f=160+p.tune*80,g=dG(),gn=dG();[1,1.85].forEach((m,i)=>{const o=osc('triangle',f*m*1.25,t,.3);o.frequency.exponentialRampToValueAtTime(f*m,t+.03);const og=dG(i?.45:.8);o.connect(og);og.connect(g)});
+  denv(g,t,a*(.3+p.tone*.6),.09+p.tone*.12);g.connect(dBus);const n=nz(t,.35),hp=filt('highpass',1800),lp=filt('lowpass',9000);n.connect(hp);hp.connect(lp);lp.connect(gn);denv(gn,t,a*(.2+p.snap*.8),.08+p.snap*.2);gn.connect(dBus)},
+ tom(t,a,p,b){const f=b*(.75+p.tune*.5),dec=.15+p.dec*.5,o=osc('sine',f*1.7,t,dec),g=dG();o.frequency.exponentialRampToValueAtTime(f,t+.05);o.connect(g);denv(g,t,a*.9,dec,.002);g.connect(dBus);
+  const n=nz(t,.05),lp=filt('lowpass',f*6),gn=dG();n.connect(lp);lp.connect(gn);denv(gn,t,a*.15,.04);gn.connect(dBus)},
+ LT(t,a,p){VOX.tom(t,a,p,90)},MT(t,a,p){VOX.tom(t,a,p,130)},HT(t,a,p){VOX.tom(t,a,p,185)},
+ RS(t,a,p){const o=osc('square',480,t,.05),bp=filt('bandpass',1700,4),g=dG();o.connect(bp);bp.connect(g);denv(g,t,a*.8,.03);g.connect(dBus);const o2=osc('sine',1700,t,.04),g2=dG();o2.connect(g2);denv(g2,t,a*.3,.015);g2.connect(dBus)},
+ HC(t,a,p){const n=nz(t,.35),bp=filt('bandpass',1150,1.4),g=dG();n.connect(bp);bp.connect(g);g.connect(dBus);const gg=g.gain;gg.setValueAtTime(0,t);
+  [0,.011,.022].forEach(o=>{gg.setValueAtTime(a,t+o);gg.exponentialRampToValueAtTime(.05*a,t+o+.009)});gg.setValueAtTime(a*.8,t+.033);gg.exponentialRampToValueAtTime(.0001,t+.033+.22)},
+ hat(t,a,dec,open){const s=metallic(t,dec+.1,40),bp=filt('bandpass',10000,1),hp=filt('highpass',7000),g=dG();s.connect(bp);bp.connect(hp);hp.connect(g);
+  const n=nz(t,dec),nh=filt('highpass',8000),ng=dG(.35);n.connect(nh);nh.connect(ng);ng.connect(hp);denv(g,t,a,dec,.001);g.connect(dBus);return g},
+ CH(t,a,p){if(ohG){ohG.gain.cancelScheduledValues(t);ohG.gain.setTargetAtTime(0,t,.008);ohG=null}VOX.hat(t,a*.9,.03+p.dec*.09,0)},
+ OH(t,a,p){ohG=VOX.hat(t,a*.8,.18+p.dec*.6,1)},
+ CR(t,a,p){const dec=1.4,s=metallic(t,dec,48*(.8+p.tune*.4)),hp=filt('highpass',5000),g=dG();s.connect(hp);const n=nz(t,dec),nh=filt('highpass',4000),ng=dG(.6);n.connect(nh);nh.connect(ng);ng.connect(hp);hp.connect(g);denv(g,t,a*.7,dec,.002);g.connect(dBus)},
+ RD(t,a,p){const dec=1.1,s=metallic(t,dec,62*(.8+p.tune*.4)),bp=filt('bandpass',7500,1.2),g=dG();s.connect(bp);bp.connect(g);denv(g,t,a*.6,dec,.001);g.connect(dBus)}};
+function dHit(i,t,acc){init();dSetup();const d=DR[i],a=d.p.lvl*(acc?1+accAmt*.9:.72);try{VOX[d.k](Math.max(t,ctx.currentTime),a,d.p)}catch(e){}}
+function dHits(){return dpat.some(r=>r.slice(0,dlen).some(Boolean))}
+const dgrid=$('dgrid');
+function dView(){return innerWidth<600?8:innerWidth<1000?16:32}
+function dDraw(){const N=dView();if(dpage*N>=DS)dpage=0;const off=dpage*N;$('dPageG').hidden=N===32;$('dPageG').innerHTML=Array.from({length:DS/N},(_,k)=>`<button class="btn${k===dpage?' on':''}" data-pg="${k}">${k*N+1}–${k*N+N}</button>`).join('');$('dLenV').textContent=dlen;
+ dgrid.style.gridTemplateColumns=`${innerWidth<600?'64px':'118px'} repeat(${N},minmax(0,1fr))`;
+ let h='<div></div>'+Array.from({length:N},(_,j)=>`<div class="dnum">${(off+j)%4===0?off+j+1:''}</div>`).join('');
+ DR.forEach((d,i)=>{h+=`<div class="dlab"><button class="nm${i===dsel?' sel':''}" data-sel="${i}" title="${d.n}">${innerWidth<600?d.k:d.k+' '+d.n.split(' ')[0]}</button><button class="mu${dmute[i]?' on':''}" data-mu="${i}" aria-label="Mute ${d.n}">M</button></div>`+
+  Array.from({length:N},(_,j)=>{const s_=off+j;return `<button class="ds${s_%4===0?' q':''}${dpat[i][s_]?' on':''}${s_>=dlen?' off':''}" data-r="${i}" data-s="${s_}" aria-label="${d.k} steg ${s_+1}"></button>`}).join('')});
+ h+=`<div class="dlab"><button class="nm" disabled>AC Accent</button></div>`+Array.from({length:N},(_,j)=>{const s_=off+j;return `<button class="ds${s_%4===0?' q':''}${dacc[s_]?' acc':''}${s_>=dlen?' off':''}" data-r="a" data-s="${s_}" aria-label="Accent steg ${s_+1}"></button>`}).join('');
+ dgrid.innerHTML=h;dEdit();dPhI=-1;$('dPlay').classList.toggle('on',play);$('dPlay').textContent=play?'■ STOP':'▶ PLAY'}
+function dEdit(){const d=DR[dsel];$('dedit').innerHTML=`<b style="font-size:14px">${d.k} · ${d.n}</b>`+Object.keys(d.p).map(k=>`<label>${PL[k]}<input type="range" min="0" max="100" value="${Math.round(d.p[k]*100)}" data-p="${k}" aria-label="${d.n} ${PL[k]}"></label>`).join('')+`<button class="btn" id="dTry">Provlyssna</button>`}
+dgrid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sel!==undefined){dsel=+b.dataset.sel;dDraw();dHit(dsel,0,0);return}
+ if(b.dataset.mu!==undefined){const i=+b.dataset.mu;dmute[i]^=1;b.classList.toggle('on',!!dmute[i]);dSave();return}
+ const s_=+b.dataset.s;if(b.dataset.r==='a'){dacc[s_]^=1;b.classList.toggle('acc',!!dacc[s_])}else{const r=+b.dataset.r;dpat[r][s_]^=1;b.classList.toggle('on',!!dpat[r][s_]);if(dpat[r][s_]&&!play)dHit(r,0,dacc[s_])}dSave()});
+$('dedit').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;DR[dsel].p[k]=e.target.value/100;dSave()});
+$('dedit').addEventListener('change',e=>{if(e.target.dataset.p&&!play)dHit(dsel,0,0)});
+$('dedit').addEventListener('click',e=>{if(e.target.id==='dTry')dHit(dsel,0,0)});
+function dPh(s_){if(dPhI>=0)dgrid.querySelectorAll(`.ds[data-s="${dPhI}"]`).forEach(c=>c.classList.remove('ph'));dPhI=s_;if(s_<0)return;
+ const N=dView();if(N<32&&Math.floor(s_/N)!==dpage&&follow){dpage=Math.floor(s_/N);dDraw();dPhI=s_}
+ dgrid.querySelectorAll(`.ds[data-s="${s_}"]`).forEach(c=>c.classList.add('ph'))}
+let follow=true;$('dPageG').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b)return;dpage=+b.dataset.pg;follow=!play;dDraw()});
+$('dLenD').onclick=()=>{dlen=Math.max(1,dlen-1);dDraw();dSave()};$('dLenU').onclick=()=>{dlen=Math.min(DS,dlen+1);dDraw();dSave()};
+$('dClr').onclick=()=>{dpat=DR.map(()=>Array(DS).fill(0));dacc=Array(DS).fill(0);dDraw();dSave()};
+$('shuf').addEventListener('input',e=>{shuffle=e.target.value/6*.33;$('shufL').textContent='Shuffle '+e.target.value;dSave()});
+$('accent').addEventListener('input',e=>{accAmt=e.target.value/100;$('accL').textContent='Accent '+e.target.value+'%';dSave()});
+$('dVol').addEventListener('input',e=>{if(dBus)dBus.gain.value=e.target.value/100*.7;dSave()});
+$('dPre').innerHTML+=Object.keys(PRE).map(k=>`<option>${k}</option>`).join('');
+$('dPre').addEventListener('change',e=>{const p=PRE[e.target.value];if(!p)return;dpat=DR.map(d=>(p[d.k]||'').padEnd(DS,'.').split('').map(c=>c==='x'?1:0));dacc=(p.AC||'').padEnd(DS,'.').split('').map(c=>c==='x'?1:0);dlen=32;e.target.value='';dDraw();dSave();if(!play)playToggle()});
+$('dPlay').onclick=()=>playToggle();
+$('drTog').onclick=()=>{const b=$('drBody'),on=b.hidden;b.hidden=!on;$('drTog').textContent=on?'D-909 ▾':'D-909 ▸';$('drTog').setAttribute('aria-expanded',on);try{localStorage.setItem('p800-909open',on?'1':'0')}catch(e){}};
+function dSave(){try{localStorage.setItem('p800-909',JSON.stringify({dpat,dacc,dlen,dmute,shuffle,accAmt,vol:+$('dVol').value,p:DR.map(d=>d.p)}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('p800-909'));if(s){dpat=s.dpat;dacc=s.dacc;dlen=s.dlen;dmute=s.dmute||dmute;shuffle=s.shuffle||0;accAmt=s.accAmt??.6;$('dVol').value=s.vol??80;s.p&&s.p.forEach((p,i)=>DR[i]&&Object.assign(DR[i].p,p));
+ $('shuf').value=Math.round(shuffle/.33*6);$('shufL').textContent='Shuffle '+$('shuf').value;$('accent').value=Math.round(accAmt*100);$('accL').textContent='Accent '+$('accent').value+'%'}
+ else{const p=PRE.House;dpat=DR.map(d=>(p[d.k]||'').padEnd(DS,'.').split('').map(c=>c==='x'?1:0));dacc=p.AC.split('').map(c=>c==='x'?1:0)}
+ if(localStorage.getItem('p800-909open')==='0'){$('drBody').hidden=true;$('drTog').textContent='D-909 ▸'}}catch(e){}
+let dRO=dView();addEventListener('resize',()=>{if(dView()!==dRO||true){const v=dView();if(v!==dRO){dRO=v;dDraw()}}});
+dDraw();
+
+/* ---------- shared clock: 16th-note scheduler for drums + synth ---------- */
+let tk=0,nextT=0,schedTimer=null;
+function sched(){if(!play)return;const LOOK=.12;
+ while(nextT<ctx.currentTime+LOOK){stepAt(tk,nextT);const six=60/bpm/4;nextT+=six*(shuffle?(tk%2===0?1+shuffle:1-shuffle):1);tk++}
+ schedTimer=setTimeout(sched,25)}
+function stepAt(t,when){const delay=Math.max(0,(when-ctx.currentTime)*1000);
+ const ds=t%dlen;for(let i=0;i<DR.length;i++)if(dpat[i][ds]&&!dmute[i])dHit(i,when,dacc[ds]);
+ setTimeout(()=>{if(play)dPh(ds)},delay);
+ const per=4/div;if(t%per===0&&total()){const i=(t/per)%len,ch=grid[i].slice(),ms=60000/bpm/div;
+  setTimeout(()=>{if(!play)return;showPh(i);ch.forEach(noteOn);setTimeout(()=>ch.forEach(noteOff),ms*gate)},delay)}}
 
 /* ---------- live recorder (WAV) ---------- */
 let rNode=null,rBufs=[],rLen=0,rOn=false,rT0=0,rTick=null,takes=[],tn=0;const RMAX=15*60;
