@@ -125,7 +125,7 @@ void P800Editor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff1c1d1f)); g.fillRect(head);
     g.setColour(cLeg); g.setFont(juce::FontOptions(40.0f, juce::Font::bold));
     g.drawText("P", head.withTrimmedLeft(20).withWidth(30), juce::Justification::centredLeft);
-    g.setColour(cRed); g.drawText("-", head.withTrimmedLeft(46).withWidth(20), juce::Justification::centredLeft);
+    g.setColour(cRed); g.fillRect(head.getX() + 48, head.getCentreY() + 2, 12, 5);
     g.setColour(cLeg); g.drawText("800", head.withTrimmedLeft(64).withWidth(90), juce::Justification::centredLeft);
     g.setColour(cDim); g.setFont(juce::FontOptions(13.0f));
     g.drawText("8-voice programmable polyphonic synthesizer  -  plugin by Linus Eklund, inspired by the Korg Poly-800",
