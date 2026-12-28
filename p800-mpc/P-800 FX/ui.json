@@ -1,0 +1,29 @@
+{
+  "kit": "mpc-red",
+  "pages": [
+    {
+      "name": "FILTER",
+      "controls": [
+        { "param": "Cutoff", "widget": "knob" },
+        { "param": "Reso", "widget": "knob" },
+        { "param": "Drive", "widget": "knob" },
+        { "param": "Level", "widget": "fader" }
+      ]
+    },
+    {
+      "name": "MOTION",
+      "controls": [
+        { "param": "MG Rate", "widget": "knob" },
+        { "param": "MG Depth", "widget": "knob" },
+        { "param": "Chorus", "widget": "knob" },
+        "empty"
+      ]
+    }
+  ],
+  "style": {
+    "background": "ff1e1d1e",
+    "accent": "ffd8352b",
+    "text": "ffffffff",
+    "muted": "ff9a9ca1"
+  }
+}

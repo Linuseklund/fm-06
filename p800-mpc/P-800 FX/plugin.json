@@ -1,0 +1,47 @@
+{
+  "name": "P-800 FX",
+  "manufacturer": "Linus Eklund",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "LLC3",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "P-800 FX",
+  "knobs": [
+    {
+      "parameter": 1,
+      "label": "Cutoff"
+    },
+    {
+      "parameter": 2,
+      "label": "Reso"
+    },
+    {
+      "parameter": 3,
+      "label": "Chorus"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 4,
+      "label": "MG Rate"
+    },
+    {
+      "parameter": 5,
+      "label": "MG Depth"
+    },
+    {
+      "parameter": 6,
+      "label": "Drive"
+    }
+  ],
+  "file32": "VST/p-800-fx-arm32.so",
+  "file64": "VST/p-800-fx-arm64.so",
+  "description": "P-800 FX: the Korg Poly-800-style 24 dB resonant filter with MG sweep, drive and stereo chorus from Linus Eklund's P-800 synth.",
+  "author": "Linus Eklund",
+  "url": "",
+  "license": "MIT"
+}
